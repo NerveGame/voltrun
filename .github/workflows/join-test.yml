@@ -1,0 +1,27 @@
+name: Join test
+on:
+  workflow_dispatch:
+    inputs:
+      code: { description: Game code from Host game, required: true }
+permissions: {}
+jobs:
+  join:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Install the released game
+        shell: pwsh
+        run: |
+          curl.exe -sSL --fail -o Voltrun-Setup.exe https://github.com/NerveGame/voltrun/releases/latest/download/Voltrun-Setup.exe
+          Start-Process .\Voltrun-Setup.exe -ArgumentList '/S' -Wait
+          npm init -y | Out-Null
+          npm install puppeteer-core@26 --no-audit --no-fund
+      - name: Join the game
+        shell: pwsh
+        env:
+          CODE: ${{ inputs.code }}
+          VOLTRUN_DATA: ${{ runner.temp }}\voltrun-data
+        run: |
+          curl.exe -sSL --fail -o join.mjs https://raw.githubusercontent.com/NerveGame/voltrun/main/tools/join.mjs
+          node join.mjs
+          exit $LASTEXITCODE
